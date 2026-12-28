@@ -1,0 +1,676 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>Brawl Stars 2D — Online</title>
+<!-- Подключаем PeerJS для P2P соединения -->
+<script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100vh;
+    font-family: 'Arial Black', sans-serif;
+    overflow: hidden;
+    color: white;
+  }
+  #game-container { position: relative; width: 900px; height: 600px; }
+  canvas {
+    border: 4px solid #e94560; border-radius: 8px; cursor: crosshair;
+    background: #3d5a3d; box-shadow: 0 0 30px rgba(233, 69, 96, 0.5); display: block;
+  }
+  
+  /* UI Оверлеи */
+  .ui-overlay {
+    position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+    background: rgba(26,26,46,0.98); display: none; flex-direction: column;
+    align-items: center; z-index: 10; border-radius: 8px; padding: 20px; overflow-y: auto;
+  }
+  .ui-overlay.active { display: flex; }
+  
+  .currency-bar {
+    position: absolute; top: 10px; right: 10px; display: flex; gap: 15px;
+    background: rgba(0,0,0,0.7); padding: 10px 15px; border-radius: 8px;
+    font-size: 16px; font-weight: bold; z-index: 5;
+  }
+  .coin { color: #ffd700; } .gem { color: #e94560; }
+  
+  /* Лобби */
+  #lobby h1 { font-size: 48px; color: #ffd700; text-shadow: 3px 3px 0 #e94560; margin-bottom: 20px; }
+  .menu-buttons { display: flex; gap: 15px; margin: 15px 0; flex-wrap: wrap; justify-content: center; }
+  .menu-btn {
+    padding: 15px 25px; font-size: 16px; font-weight: bold; border: 3px solid #4a90e2;
+    background: linear-gradient(135deg, #4a90e2, #357abd); color: white; border-radius: 10px;
+    cursor: pointer; transition: all 0.2s; min-width: 140px; box-shadow: 0 4px 0 #2c5f9e;
+  }
+  .menu-btn:hover { transform: translateY(-3px); box-shadow: 0 7px 0 #2c5f9e; }
+  .menu-btn.play { border-color: #2ecc71; background: linear-gradient(135deg, #2ecc71, #27ae60); box-shadow: 0 4px 0 #1e8449; font-size: 20px; padding: 20px 40px; }
+  .menu-btn.shop { border-color: #ffd700; background: linear-gradient(135deg, #ffd700, #ff8c00); box-shadow: 0 4px 0 #b8860b; }
+  .menu-btn.online { border-color: #9b59b6; background: linear-gradient(135deg, #9b59b6, #8e44ad); box-shadow: 0 4px 0 #6c3483; }
+  
+  /* Сетевое лобби */
+  .network-panel {
+    background: rgba(0,0,0,0.5); border: 2px solid #9b59b6; border-radius: 12px;
+    padding: 20px; margin: 20px 0; text-align: center; max-width: 600px;
+  }
+  .network-id {
+    font-size: 24px; color: #ffd700; background: rgba(0,0,0,0.5);
+    padding: 10px 20px; border-radius: 8px; margin: 10px 0; word-break: break-all;
+    user-select: all; cursor: pointer;
+  }
+  .network-input {
+    width: 100%; padding: 12px; font-size: 16px; border: 2px solid #4a90e2;
+    border-radius: 8px; background: rgba(0,0,0,0.5); color: white; margin: 10px 0;
+  }
+  .status-text { color: #aaa; font-size: 14px; margin-top: 10px; }
+  
+  /* Магазин */
+  .shop-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px; max-width: 800px; margin: 20px 0; }
+  .character-card {
+    background: rgba(0,0,0,0.5); border: 3px solid #4a90e2; border-radius: 12px;
+    padding: 15px; text-align: center; transition: all 0.2s;
+  }
+  .character-card.owned { border-color: #2ecc71; opacity: 0.8; }
+  .char-icon { width: 70px; height: 70px; border-radius: 50%; margin: 0 auto 10px; display: flex; align-items: center; justify-content: center; font-size: 36px; border: 3px solid white; }
+  .buy-btn { padding: 8px 20px; font-size: 14px; font-weight: bold; border: none; border-radius: 6px; cursor: pointer; background: #ffd700; color: #000; margin-top: 10px; }
+  .buy-btn:disabled { background: #555; color: #888; cursor: not-allowed; }
+  .select-btn { background: #2ecc71; color: white; }
+  
+  /* HUD */
+  #hud { position: absolute; top: 0; left: 0; width: 100%; padding: 10px 20px; display: none; justify-content: space-between; pointer-events: none; z-index: 5; }
+  .score-panel { background: rgba(0,0,0,0.6); padding: 8px 15px; border-radius: 8px; font-size: 16px; font-weight: bold; }
+  .blue-score { color: #4a90e2; } .red-score { color: #e94560; }
+  .timer { background: rgba(0,0,0,0.7); padding: 8px 20px; border-radius: 8px; font-size: 20px; font-weight: bold; color: #ffd700; }
+  
+  #game-over {
+    position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+    background: rgba(0,0,0,0.85); display: none; flex-direction: column;
+    align-items: center; justify-content: center; z-index: 15; border-radius: 8px;
+  }
+  #game-over h1 { font-size: 64px; margin-bottom: 20px; }
+  #back-btn { padding: 15px 40px; font-size: 18px; background: #4a90e2; color: white; border: none; border-radius: 8px; cursor: pointer; }
+  
+  .close-btn { position: absolute; top: 10px; right: 10px; padding: 10px 20px; background: #e94560; color: white; border: none; border-radius: 6px; cursor: pointer; }
+</style>
+</head>
+<body>
+<div id="game-container">
+  <div class="currency-bar">
+    <div class="coin">🪙 <span id="coins">0</span></div>
+    <div class="gem">💎 <span id="gems">0</span></div>
+  </div>
+  
+  <!-- ЛОББИ -->
+  <div id="lobby" class="ui-overlay active">
+    <h1>⚔️ BRAWL STARS 2D ⚔️</h1>
+    <div class="menu-buttons">
+      <button class="menu-btn play" id="play-btn">▶ ИГРАТЬ (БОТЫ)</button>
+      <button class="menu-btn online" id="online-btn">🌐 СЕТЕВАЯ ИГРА</button>
+      <button class="menu-btn shop" id="shop-btn">🛒 МАГАЗИН</button>
+    </div>
+    
+    <div style="margin: 20px 0;">
+      <h2 style="color: #aaa; font-weight: normal; margin-bottom: 10px;">Режим:</h2>
+      <div class="menu-buttons">
+        <button class="menu-btn" data-mode="1v1">1 на 1</button>
+        <button class="menu-btn" data-mode="2v2">2 на 2</button>
+        <button class="menu-btn" data-mode="3v3">3 на 3</button>
+      </div>
+    </div>
+    
+    <div style="margin: 20px 0;">
+      <h2 style="color: #aaa; font-weight: normal; margin-bottom: 10px;">Карта:</h2>
+      <div class="menu-buttons">
+        <button class="menu-btn" data-map="arena">🏟️ Арена</button>
+        <button class="menu-btn" data-map="forest">🌲 Лес</button>
+        <button class="menu-btn" data-map="desert">🏜️ Пустыня</button>
+      </div>
+    </div>
+    
+    <div style="margin: 20px 0;">
+      <h2 style="color: #aaa; font-weight: normal; margin-bottom: 10px;">Персонаж:</h2>
+      <div class="menu-buttons" id="char-select" style="max-width: 600px;"></div>
+    </div>
+  </div>
+  
+  <!-- СЕТЕВОЕ ЛОББИ -->
+  <div id="network-lobby" class="ui-overlay">
+    <button class="close-btn" onclick="closeNetwork()">✕ Назад</button>
+    <h1 style="font-size: 36px; color: #9b59b6; margin-bottom: 20px;">🌐 СЕТЕВАЯ ИГРА</h1>
+    
+    <div class="network-panel">
+      <div style="font-size: 18px; margin-bottom: 10px;">Твой ID (отправь другу):</div>
+      <div class="network-id" id="my-peer-id" onclick="copyId()">Нажми чтобы создать...</div>
+      <div class="status-text" id="network-status">Ожидание подключения к серверу...</div>
+    </div>
+    
+    <div class="network-panel">
+      <div style="font-size: 18px; margin-bottom: 10px;">ID друга:</div>
+      <input type="text" class="network-input" id="friend-id-input" placeholder="Вставь ID друга сюда...">
+      <button class="menu-btn" onclick="connectToFriend()" style="width: 100%; margin-top: 10px;">🔗 ПОДКЛЮЧИТЬСЯ</button>
+    </div>
+  </div>
+  
+  <!-- МАГАЗИН -->
+  <div id="shop" class="ui-overlay">
+    <button class="close-btn" onclick="closeShop()">✕ Закрыть</button>
+    <h1 style="font-size: 36px; color: #ffd700; margin-bottom: 20px;">🛒 МАГАЗИН</h1>
+    <div class="shop-grid" id="shop-grid"></div>
+  </div>
+  
+  <!-- HUD -->
+  <div id="hud">
+    <div class="score-panel blue-score">🔵 СИНИЕ: <span id="blue-count">0</span></div>
+    <div class="timer">⏱ <span id="timer">1:30</span></div>
+    <div class="score-panel red-score">🔴 КРАСНЫЕ: <span id="red-count">0</span></div>
+  </div>
+  
+  <!-- GAME OVER -->
+  <div id="game-over">
+    <h1 id="result-title">ПОБЕДА!</h1>
+    <p id="result-text" style="font-size: 24px; margin-bottom: 20px;"></p>
+    <p id="reward-text" style="color: #ffd700; font-size: 20px; margin-bottom: 30px;"></p>
+    <button id="back-btn">🏠 В ЛОББИ</button>
+  </div>
+  
+  <canvas id="game" width="900" height="600"></canvas>
+</div>
+
+<script>
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+const W = canvas.width, H = canvas.height;
+
+// === ПРОГРЕСС ===
+let progress = JSON.parse(localStorage.getItem('brawl_progress') || '{"coins": 500, "gems": 10, "owned": ["shelly"], "selected": "shelly"}');
+function saveProgress() { localStorage.setItem('brawl_progress', JSON.stringify(progress)); }
+
+// === ПЕРСОНАЖИ ===
+const CHARACTERS = {
+  shelly: { name: 'Шелли', icon: '🔫', color: '#e94560', hp: 100, speed: 3.5, damage: 22, reloadTime: 18, bulletSpeed: 8, price: 0 },
+  colt:   { name: 'Кольт', icon: '🤠', color: '#4a90e2', hp: 80,  speed: 3.2, damage: 18, reloadTime: 15, bulletSpeed: 12, price: 300 },
+  bull:   { name: 'Булл',  icon: '🐂', color: '#8b4513', hp: 150, speed: 2.8, damage: 30, reloadTime: 25, bulletSpeed: 6,  price: 500 },
+  brock:  { name: 'Брок',  icon: '🚀', color: '#9b59b6', hp: 70,  speed: 3.0, damage: 35, reloadTime: 30, bulletSpeed: 7,  price: 800 },
+  spike:  { name: 'Спайк', icon: '🌵', color: '#2ecc71', hp: 90,  speed: 3.3, damage: 20, reloadTime: 20, bulletSpeed: 9,  price: 1200 },
+  crow:   { name: 'Ворон', icon: '🐦‍⬛', color: '#2c3e50', hp: 60,  speed: 4.0, damage: 15, reloadTime: 12, bulletSpeed: 10, price: 2000 },
+};
+
+// === КАРТЫ ===
+const MAPS = {
+  arena: { bg: '#4a6b3a', walls: [{x:380,y:250,w:140,h:100},{x:100,y:100,w:80,h:80},{x:720,y:100,w:80,h:80},{x:100,y:420,w:80,h:80},{x:720,y:420,w:80,h:80}], bushes: [{x:250,y:150,r:30},{x:650,y:150,r:30}], spawns: { blue: [{x:100,y:300},{x:80,y:200},{x:80,y:400}], red: [{x:800,y:300},{x:820,y:200},{x:820,y:400}] } },
+  forest: { bg: '#2d4a2d', walls: [{x:200,y:200,w:100,h:60},{x:600,y:200,w:100,h:60},{x:200,y:340,w:100,h:60},{x:600,y:340,w:100,h:60}], bushes: [{x:150,y:150,r:40},{x:750,y:150,r:40}], spawns: { blue: [{x:100,y:300},{x:100,y:150},{x:100,y:450}], red: [{x:800,y:300},{x:800,y:150},{x:800,y:450}] } },
+  desert: { bg: '#c9a96e', walls: [{x:300,y:100,w:60,h:150},{x:540,y:100,w:60,h:150},{x:300,y:350,w:60,h:150},{x:540,y:350,w:60,h:150}], bushes: [], spawns: { blue: [{x:100,y:300},{x:100,y:200},{x:100,y:400}], red: [{x:800,y:300},{x:800,y:200},{x:800,y:400}] } }
+};
+
+// === СОСТОЯНИЕ ===
+let gameState = 'lobby';
+let selectedMode = '3v3';
+let selectedMap = 'arena';
+let gameTime = 90;
+let lastTime = 0;
+let map = null;
+let player = null;
+let teamBlue = [];
+let teamRed = [];
+let bullets = [];
+let particles = [];
+let isOnline = false;
+let peer = null;
+let conn = null;
+let remotePlayerData = null;
+
+const keys = {};
+const mouse = { x: W/2, y: H/2, down: false };
+
+document.addEventListener('keydown', e => keys[e.key.toLowerCase()] = true);
+document.addEventListener('keyup', e => keys[e.key.toLowerCase()] = false);
+canvas.addEventListener('mousemove', e => { const r = canvas.getBoundingClientRect(); mouse.x = e.clientX - r.left; mouse.y = e.clientY - r.top; });
+canvas.addEventListener('mousedown', () => mouse.down = true);
+canvas.addEventListener('mouseup', () => mouse.down = false);
+
+// === UI ФУНКЦИИ ===
+function updateCurrency() {
+  document.getElementById('coins').textContent = progress.coins;
+  document.getElementById('gems').textContent = progress.gems;
+}
+
+function updateCharSelect() {
+  const c = document.getElementById('char-select');
+  c.innerHTML = '';
+  for (const [id, ch] of Object.entries(CHARACTERS)) {
+    const btn = document.createElement('button');
+    btn.className = 'menu-btn';
+    btn.style.fontSize = '14px';
+    btn.style.padding = '10px 15px';
+    btn.textContent = `${ch.icon} ${ch.name}`;
+    if (!progress.owned.includes(id)) { btn.disabled = true; btn.style.opacity = '0.4'; }
+    if (progress.selected === id) { btn.style.background = 'linear-gradient(135deg, #ffd700, #ff8c00)'; }
+    btn.onclick = () => { if (progress.owned.includes(id)) { progress.selected = id; saveProgress(); updateCharSelect(); } };
+    c.appendChild(btn);
+  }
+}
+
+function renderShop() {
+  const g = document.getElementById('shop-grid');
+  g.innerHTML = '';
+  for (const [id, ch] of Object.entries(CHARACTERS)) {
+    const owned = progress.owned.includes(id);
+    const card = document.createElement('div');
+    card.className = 'character-card' + (owned ? ' owned' : '');
+    card.innerHTML = `
+      <div class="char-icon" style="background:${ch.color}">${ch.icon}</div>
+      <div style="font-size:18px;font-weight:bold;margin-bottom:5px">${ch.name}</div>
+      <div style="font-size:11px;color:#ddd;margin-bottom:10px">❤️${ch.hp} ⚡${ch.speed} 💥${ch.damage}</div>
+      ${owned 
+        ? `<button class="buy-btn select-btn" ${progress.selected===id?'disabled':''}>${progress.selected===id?'✓ Выбран':'Выбрать'}</button>`
+        : `<button class="buy-btn" ${progress.coins<ch.price?'disabled':''}>🪙 ${ch.price}</button>`
+      }`;
+    const btn = card.querySelector('.buy-btn');
+    if (!owned) btn.onclick = () => buyCharacter(id);
+    else if (progress.selected !== id) btn.onclick = () => { progress.selected = id; saveProgress(); renderShop(); updateCharSelect(); };
+    g.appendChild(card);
+  }
+}
+
+function buyCharacter(id) {
+  const ch = CHARACTERS[id];
+  if (progress.coins >= ch.price && !progress.owned.includes(id)) {
+    progress.coins -= ch.price; progress.owned.push(id); progress.selected = id;
+    saveProgress(); updateCurrency(); renderShop(); updateCharSelect();
+  }
+}
+
+function closeShop() { document.getElementById('shop').classList.remove('active'); }
+
+// === СЕТЬ (PEERJS) ===
+function initPeer() {
+  const statusEl = document.getElementById('network-status');
+  const idEl = document.getElementById('my-peer-id');
+  
+  peer = new Peer(null, { debug: 2 });
+  
+  peer.on('open', (id) => {
+    idEl.textContent = id;
+    statusEl.textContent = '✅ Готов к подключению! Скопируй ID выше.';
+    statusEl.style.color = '#2ecc71';
+  });
+  
+  peer.on('connection', (connection) => {
+    conn = connection;
+    setupConnection();
+    statusEl.textContent = '✅ Друг подключился! Начинаем игру...';
+    setTimeout(() => startOnlineGame(), 1500);
+  });
+  
+  peer.on('error', (err) => {
+    statusEl.textContent = '❌ Ошибка: ' + err.type;
+    statusEl.style.color = '#e94560';
+  });
+}
+
+function connectToFriend() {
+  const friendId = document.getElementById('friend-id-input').value.trim();
+  if (!friendId) return alert('Введи ID друга!');
+  
+  const statusEl = document.getElementById('network-status');
+  statusEl.textContent = '🔄 Подключение...';
+  statusEl.style.color = '#ffd700';
+  
+  conn = peer.connect(friendId);
+  setupConnection();
+}
+
+function setupConnection() {
+  conn.on('open', () => {
+    document.getElementById('network-status').textContent = '✅ Соединение установлено!';
+    // Хост всегда синий, клиент красный
+    isOnline = true;
+    setTimeout(() => startOnlineGame(), 1000);
+  });
+  
+  conn.on('data', (data) => {
+    if (data.type === 'playerState') {
+      remotePlayerData = data.state;
+    } else if (data.type === 'bullet') {
+      // Получаем пулю от другого игрока
+      bullets.push({ ...data.bullet, owner: 'remote' });
+    }
+  });
+}
+
+function copyId() {
+  const id = document.getElementById('my-peer-id').textContent;
+  navigator.clipboard.writeText(id).then(() => alert('ID скопирован!'));
+}
+
+function closeNetwork() {
+  document.getElementById('network-lobby').classList.remove('active');
+  if (peer) { peer.destroy(); peer = null; }
+}
+
+// === ИГРА ===
+function createFighter(x, y, team, isPlayer, isEnemy, charId) {
+  const ch = CHARACTERS[charId] || CHARACTERS.shelly;
+  const em = isEnemy ? 0.7 : 1.0;
+  return {
+    x, y, r: 18, team, isPlayer, charId,
+    color: team === 'blue' ? ch.color : '#e94560', outline: '#fff',
+    hp: ch.hp * em, maxHp: ch.hp * em,
+    speed: ch.speed * (isPlayer ? 1 : 0.9),
+    reload: 0, reloadTime: ch.reloadTime / (isEnemy ? 0.8 : 1),
+    damage: ch.damage * em, bulletSpeed: ch.bulletSpeed,
+    strafeDir: Math.random() > 0.5 ? 1 : -1, strafeTimer: 0,
+    alive: true, respawnTimer: 0, spawnX: x, spawnY: y, vx: 0, vy: 0
+  };
+}
+
+function startGame() {
+  // ✅ ИСПРАВЛЕНИЕ: явно скрываем все оверлеи перед стартом
+  document.querySelectorAll('.ui-overlay').forEach(el => el.classList.remove('active'));
+  document.getElementById('hud').style.display = 'flex';
+  document.getElementById('game-over').style.display = 'none';
+  
+  map = MAPS[selectedMap];
+  teamBlue = []; teamRed = []; bullets = []; particles = [];
+  gameTime = 90; isOnline = false;
+  
+  let size = selectedMode === '1v1' ? 1 : selectedMode === '2v2' ? 2 : 3;
+  const bs = map.spawns.blue.slice(0, size);
+  const rs = map.spawns.red.slice(0, size);
+  
+  player = createFighter(bs[0].x, bs[0].y, 'blue', true, false, progress.selected);
+  teamBlue.push(player);
+  for (let i = 1; i < size; i++) {
+    const rc = Object.keys(CHARACTERS)[Math.floor(Math.random() * 6)];
+    teamBlue.push(createFighter(bs[i].x, bs[i].y, 'blue', false, false, rc));
+  }
+  for (let i = 0; i < size; i++) {
+    const rc = Object.keys(CHARACTERS)[Math.floor(Math.random() * 6)];
+    teamRed.push(createFighter(rs[i].x, rs[i].y, 'red', false, true, rc));
+  }
+  gameState = 'playing';
+}
+
+function startOnlineGame() {
+  document.querySelectorAll('.ui-overlay').forEach(el => el.classList.remove('active'));
+  document.getElementById('hud').style.display = 'flex';
+  document.getElementById('game-over').style.display = 'none';
+  
+  map = MAPS[selectedMap];
+  teamBlue = []; teamRed = []; bullets = []; particles = [];
+  gameTime = 90; isOnline = true;
+  
+  // В онлайн режиме: игрок всегда синий, удалённый игрок красный
+  const mySpawn = map.spawns.blue[0];
+  const enemySpawn = map.spawns.red[0];
+  
+  player = createFighter(mySpawn.x, mySpawn.y, 'blue', true, false, progress.selected);
+  teamBlue.push(player);
+  
+  // Создаём заглушку для удалённого игрока
+  const remoteCh = Object.keys(CHARACTERS)[Math.floor(Math.random() * 6)];
+  const remoteFighter = createFighter(enemySpawn.x, enemySpawn.y, 'red', false, false, remoteCh);
+  remoteFighter.isRemote = true;
+  teamRed.push(remoteFighter);
+  
+  // Добавляем ботов если режим 2v2 или 3v3
+  let size = selectedMode === '1v1' ? 1 : selectedMode === '2v2' ? 2 : 3;
+  for (let i = 1; i < size; i++) {
+    const rc = Object.keys(CHARACTERS)[Math.floor(Math.random() * 6)];
+    teamBlue.push(createFighter(map.spawns.blue[i].x, map.spawns.blue[i].y, 'blue', false, false, rc));
+    teamRed.push(createFighter(map.spawns.red[i].x, map.spawns.red[i].y, 'red', false, true, rc));
+  }
+  
+  gameState = 'playing';
+}
+
+// === ФИЗИКА И ИИ ===
+function circleRect(cx, cy, cr, rx, ry, rw, rh) {
+  const cx2 = Math.max(rx, Math.min(cx, rx+rw)), cy2 = Math.max(ry, Math.min(cy, ry+rh));
+  return (cx-cx2)**2 + (cy-cy2)**2 < cr*cr;
+}
+
+function canMoveTo(f, nx, ny) {
+  if (nx-f.r<0||nx+f.r>W||ny-f.r<0||ny+f.r>H) return false;
+  for (const w of map.walls) if (circleRect(nx,ny,f.r,w.x,w.y,w.w,w.h)) return false;
+  const allies = f.team==='blue'?teamBlue:teamRed;
+  for (const a of allies) { if (a===f||!a.alive) continue; if (Math.hypot(nx-a.x,ny-a.y)<f.r+a.r) return false; }
+  return true;
+}
+
+function findCover(bot, fx, fy) {
+  let best=null, bd=Infinity;
+  for (const w of map.walls) {
+    for (const c of [{x:w.x,y:w.y},{x:w.x+w.w,y:w.y},{x:w.x,y:w.y+w.h},{x:w.x+w.w,y:w.y+w.h}]) {
+      const d=Math.hypot(c.x-fx,c.y-fy);
+      if (d<bd&&d>50) { bd=d; best=c; }
+    }
+  }
+  return best;
+}
+
+function los(x1,y1,x2,y2) {
+  for (let i=0;i<=20;i++) {
+    const t=i/20, x=x1+(x2-x1)*t, y=y1+(y2-y1)*t;
+    for (const w of map.walls) if (x>=w.x&&x<=w.x+w.w&&y>=w.y&&y<=w.y+w.h) return false;
+  }
+  return true;
+}
+
+function updateBot(bot) {
+  if (!bot.alive) return;
+  const enemies = bot.team==='blue'?teamRed:teamBlue;
+  const allies = bot.team==='blue'?teamBlue:teamRed;
+  
+  let target=null, td=Infinity;
+  for (const e of enemies) {
+    if (!e.alive) continue;
+    const d=Math.hypot(e.x-bot.x,e.y-bot.y);
+    if (d<td&&(los(bot.x,bot.y,e.x,e.y)||!target)) { td=d; target=e; }
+  }
+  if (!target) return;
+  
+  const dx=target.x-bot.x, dy=target.y-bot.y, ang=Math.atan2(dy,dx);
+  let mx=0, my=0;
+  const hpPct=bot.hp/bot.maxHp;
+  
+  if (hpPct<0.3&&td<200) {
+    const cov=findCover(bot,bot.x,bot.y);
+    if (cov) { const ca=Math.atan2(cov.y-bot.y,cov.x-bot.x); mx=Math.cos(ca)*bot.speed; my=Math.sin(ca)*bot.speed; }
+    else { mx=-Math.cos(ang)*bot.speed; my=-Math.sin(ang)*bot.speed; }
+  } else if (td>250) { mx=Math.cos(ang)*bot.speed; my=Math.sin(ang)*bot.speed; }
+  else if (td<120) { mx=-Math.cos(ang)*bot.speed*0.7; my=-Math.sin(ang)*bot.speed*0.7; }
+  else {
+    bot.strafeTimer--;
+    if (bot.strafeTimer<=0) { bot.strafeDir*=-1; bot.strafeTimer=40+Math.random()*50; }
+    mx=-Math.sin(ang)*bot.speed*0.7*bot.strafeDir; my=Math.cos(ang)*bot.speed*0.7*bot.strafeDir;
+  }
+  
+  for (const a of allies) {
+    if (a===bot||!a.alive) continue;
+    const d=Math.hypot(a.x-bot.x,a.y-bot.y);
+    if (d<bot.r+a.r+10) { const pa=Math.atan2(bot.y-a.y,bot.x-a.x); mx+=Math.cos(pa)*1.5; my+=Math.sin(pa)*1.5; }
+  }
+  
+  const nx=bot.x+mx, ny=bot.y+my;
+  if (canMoveTo(bot,nx,bot.y)) bot.x=nx;
+  if (canMoveTo(bot,bot.x,ny)) bot.y=ny;
+  
+  if (bot.reload>0) bot.reload--;
+  if (bot.reload===0&&td<350&&los(bot.x,bot.y,target.x,target.y)) {
+    const tth=td/bot.bulletSpeed;
+    const px=target.x+(target.vx||0)*tth, py=target.y+(target.vy||0)*tth;
+    const aa=Math.atan2(py-bot.y,px-bot.x);
+    const sp=(Math.random()-0.5)*0.15*(td/200);
+    bullets.push({ x:bot.x+Math.cos(aa)*bot.r, y:bot.y+Math.sin(aa)*bot.r, vx:Math.cos(aa+sp)*bot.bulletSpeed, vy:Math.sin(aa+sp)*bot.bulletSpeed, damage:bot.damage, team:bot.team, life:60, color:bot.team==='blue'?'#6bb5ff':'#ff6b81' });
+    bot.reload=bot.reloadTime;
+  }
+}
+
+function updatePlayer() {
+  if (!player.alive) { player.respawnTimer--; if (player.respawnTimer<=0) { player.alive=true; player.hp=player.maxHp; player.x=player.spawnX; player.y=player.spawnY; } return; }
+  
+  let dx=0,dy=0;
+  if (keys['w']||keys['ц']) dy-=1; if (keys['s']||keys['ы']) dy+=1;
+  if (keys['a']||keys['ф']) dx-=1; if (keys['d']||keys['в']) dx+=1;
+  if (dx&&dy) { dx*=0.707; dy*=0.707; }
+  
+  const nx=player.x+dx*player.speed, ny=player.y+dy*player.speed;
+  if (canMoveTo(player,nx,player.y)) player.x=nx;
+  if (canMoveTo(player,player.x,ny)) player.y=ny;
+  
+  if (player.reload>0) player.reload--;
+  if (mouse.down&&player.reload===0) {
+    const ang=Math.atan2(mouse.y-player.y,mouse.x-player.x);
+    const b = { x:player.x+Math.cos(ang)*player.r, y:player.y+Math.sin(ang)*player.r, vx:Math.cos(ang)*player.bulletSpeed, vy:Math.sin(ang)*player.bulletSpeed, damage:player.damage, team:'blue', life:60, color:'#ffd700' };
+    bullets.push(b);
+    player.reload=player.reloadTime;
+    
+    // Отправляем пулю по сети
+    if (isOnline && conn && conn.open) {
+      conn.send({ type: 'bullet', bullet: b });
+    }
+  }
+  
+  // Отправляем своё состояние по сети
+  if (isOnline && conn && conn.open) {
+    conn.send({ type: 'playerState', state: { x: player.x, y: player.y, hp: player.hp, alive: player.alive, reload: player.reload } });
+  }
+}
+
+function updateBullets() {
+  for (let i=bullets.length-1;i>=0;i--) {
+    const b=bullets[i]; b.x+=b.vx; b.y+=b.vy; b.life--;
+    let hit=false;
+    for (const w of map.walls) if (b.x>=w.x&&b.x<=w.x+w.w&&b.y>=w.y&&b.y<=w.y+w.h) { hit=true; break; }
+    if (b.x<0||b.x>W||b.y<0||b.y>H||b.life<=0) hit=true;
+    if (hit) { for(let j=0;j<4;j++) particles.push({x:b.x,y:b.y,vx:(Math.random()-0.5)*4,vy:(Math.random()-0.5)*4,life:12,color:b.color}); bullets.splice(i,1); continue; }
+    
+    const all=[...teamBlue,...teamRed];
+    for (const f of all) {
+      if (!f.alive||f.team===b.team) continue;
+      if (Math.hypot(b.x-f.x,b.y-f.y)<f.r) {
+        f.hp-=b.damage; hit=true;
+        for(let k=0;k<6;k++) particles.push({x:b.x,y:b.y,vx:(Math.random()-0.5)*5,vy:(Math.random()-0.5)*5,life:18,color:'#ff0000'});
+        if (f.hp<=0) { f.alive=false; f.respawnTimer=180; for(let k=0;k<25;k++) particles.push({x:f.x,y:f.y,vx:(Math.random()-0.5)*7,vy:(Math.random()-0.5)*7,life:35,color:f.color}); }
+        break;
+      }
+    }
+    if (hit) bullets.splice(i,1);
+  }
+}
+
+function updateParticles() { for(let i=particles.length-1;i>=0;i--) { const p=particles[i]; p.x+=p.vx; p.y+=p.vy; p.vx*=0.9; p.vy*=0.9; p.life--; if(p.life<=0) particles.splice(i,1); } }
+
+function checkWin() {
+  const ba=teamBlue.filter(f=>f.alive).length, ra=teamRed.filter(f=>f.alive).length;
+  document.getElementById('blue-count').textContent=ba;
+  document.getElementById('red-count').textContent=ra;
+  if (ra===0&&ba>0) endGame(true); else if (ba===0&&ra>0) endGame(false);
+}
+
+function endGame(won) {
+  gameState='gameover';
+  document.getElementById('hud').style.display='none';
+  const go=document.getElementById('game-over'); go.style.display='flex';
+  const t=document.getElementById('result-title'), tx=document.getElementById('result-text'), rw=document.getElementById('reward-text');
+  if (won) {
+    t.textContent='🏆 ПОБЕДА!'; t.style.color='#2ecc71'; tx.textContent=isOnline?'Ты победил противника!':'Твоя команда победила!';
+    const c=50+Math.floor(Math.random()*50); progress.coins+=c;
+    rw.textContent=`+${c} 🪙`;
+  } else {
+    t.textContent='💀 ПОРАЖЕНИЕ'; t.style.color='#e94560'; tx.textContent=isOnline?'Противник оказался сильнее...':'Твоя команда проиграла...';
+    rw.textContent='+10 XP';
+  }
+  saveProgress(); updateCurrency();
+}
+
+function draw() {
+  ctx.fillStyle=map.bg; ctx.fillRect(0,0,W,H);
+  ctx.strokeStyle='rgba(0,0,0,0.1)'; ctx.lineWidth=1;
+  for(let x=0;x<W;x+=40){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke();}
+  for(let y=0;y<H;y+=40){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();}
+  
+  for(const s of map.spawns.blue){ctx.fillStyle='rgba(74,144,226,0.15)';ctx.beginPath();ctx.arc(s.x,s.y,50,0,Math.PI*2);ctx.fill();}
+  for(const s of map.spawns.red){ctx.fillStyle='rgba(233,69,96,0.15)';ctx.beginPath();ctx.arc(s.x,s.y,50,0,Math.PI*2);ctx.fill();}
+  for(const b of map.bushes){ctx.fillStyle='rgba(30,70,30,0.7)';ctx.beginPath();ctx.arc(b.x,b.y,b.r,0,Math.PI*2);ctx.fill();}
+  for(const w of map.walls){ctx.fillStyle='#6b4423';ctx.fillRect(w.x,w.y,w.w,w.h);ctx.strokeStyle='#4a3018';ctx.lineWidth=3;ctx.strokeRect(w.x,w.y,w.w,w.h);}
+  
+  for(const p of particles){ctx.globalAlpha=p.life/30;ctx.fillStyle=p.color;ctx.beginPath();ctx.arc(p.x,p.y,3,0,Math.PI*2);ctx.fill();}
+  ctx.globalAlpha=1;
+  
+  for(const b of bullets){ctx.fillStyle=b.color;ctx.beginPath();ctx.arc(b.x,b.y,5,0,Math.PI*2);ctx.fill();ctx.fillStyle='rgba(255,255,255,0.6)';ctx.beginPath();ctx.arc(b.x,b.y,2,0,Math.PI*2);ctx.fill();}
+  
+  const all=[...teamBlue,...teamRed];
+  for(const f of all) {
+    if (!f.alive) { if(f.respawnTimer>0){ctx.fillStyle='rgba(0,0,0,0.5)';ctx.font='bold 14px Arial';ctx.textAlign='center';ctx.fillText(Math.ceil(f.respawnTimer/60)+'s',f.x,f.y);} continue; }
+    
+    // Обновляем позицию удалённого игрока из сети
+    if (f.isRemote && remotePlayerData) {
+      f.x = remotePlayerData.x;
+      f.y = remotePlayerData.y;
+      f.hp = remotePlayerData.hp;
+      f.alive = remotePlayerData.alive;
+    }
+    
+    ctx.fillStyle='rgba(0,0,0,0.3)';ctx.beginPath();ctx.ellipse(f.x,f.y+f.r-3,f.r*0.9,f.r*0.4,0,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle=f.color;ctx.beginPath();ctx.arc(f.x,f.y,f.r,0,Math.PI*2);ctx.fill();
+    ctx.strokeStyle=f.outline;ctx.lineWidth=f.isPlayer?4:2;ctx.stroke();
+    if(f.isPlayer){ctx.strokeStyle='#ffd700';ctx.lineWidth=2;ctx.beginPath();ctx.arc(f.x,f.y,f.r+5,0,Math.PI*2);ctx.stroke();}
+    
+    let la=f.isPlayer?Math.atan2(mouse.y-f.y,mouse.x-f.x):0;
+    if(!f.isPlayer&&!f.isRemote){const en=f.team==='blue'?teamRed:teamBlue;let n=null,nd=Infinity;for(const e of en){if(!e.alive)continue;const d=Math.hypot(e.x-f.x,e.y-f.y);if(d<nd){nd=d;n=e;}}la=n?Math.atan2(n.y-f.y,n.x-f.x):0;}
+    
+    ctx.fillStyle='#fff';ctx.beginPath();
+    ctx.arc(f.x+Math.cos(la-0.3)*f.r*0.4,f.y+Math.sin(la-0.3)*f.r*0.4,f.r*0.25,0,Math.PI*2);
+    ctx.arc(f.x+Math.cos(la+0.3)*f.r*0.4,f.y+Math.sin(la+0.3)*f.r*0.4,f.r*0.25,0,Math.PI*2);
+    ctx.fill();
+    ctx.fillStyle='#000';ctx.beginPath();
+    ctx.arc(f.x+Math.cos(la-0.3)*f.r*0.5,f.y+Math.sin(la-0.3)*f.r*0.5,f.r*0.12,0,Math.PI*2);
+    ctx.arc(f.x+Math.cos(la+0.3)*f.r*0.5,f.y+Math.sin(la+0.3)*f.r*0.5,f.r*0.12,0,Math.PI*2);
+    ctx.fill();
+    
+    const bw=f.r*2.5,bh=5;
+    ctx.fillStyle='#000';ctx.fillRect(f.x-bw/2,f.y-f.r-12,bw,bh);
+    const hr=f.hp/f.maxHp;
+    ctx.fillStyle=hr>0.5?'#2ecc71':hr>0.25?'#f39c12':'#e74c3c';
+    ctx.fillRect(f.x-bw/2,f.y-f.r-12,bw*hr,bh);
+  }
+  
+  if(player&&player.alive&&!isOnline){
+    ctx.strokeStyle='rgba(255,255,255,0.6)';ctx.lineWidth=2;
+    ctx.beginPath();ctx.arc(mouse.x,mouse.y,12,0,Math.PI*2);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(mouse.x-18,mouse.y);ctx.lineTo(mouse.x+18,mouse.y);
+    ctx.moveTo(mouse.x,mouse.y-18);ctx.lineTo(mouse.x,mouse.y+18);ctx.stroke();
+  }
+}
+
+function loop(ts) {
+  if(gameState==='playing'){
+    if(ts-lastTime>=1000){gameTime--;lastTime=ts;const m=Math.floor(gameTime/60),s=gameTime%60;document.getElementById('timer').textContent=`${m}:${s.toString().padStart(2,'0')}`;if(gameTime<=0){const ba=teamBlue.filter(f=>f.alive).length,ra=teamRed.filter(f=>f.alive).length;endGame(ba>=ra);}}
+    updatePlayer();
+    teamBlue.forEach(f=>{if(!f.isPlayer&&!f.isRemote)updateBot(f);});
+    teamRed.forEach(f=>{if(!f.isRemote)updateBot(f);});
+    updateBullets(); updateParticles(); checkWin();
+  }
+  if(gameState!=='lobby') draw();
+  requestAnimationFrame(loop);
+}
+
+// === ИНИЦИАЛИЗАЦИЯ ===
+document.getElementById('play-btn').onclick = startGame;
+document.getElementById('shop-btn').onclick = () => { document.getElementById('shop').classList.add('active'); renderShop(); };
+document.getElementById('online-btn').onclick = () => { document.getElementById('network-lobby').classList.add('active'); initPeer(); };
+document.getElementById('back-btn').onclick = () => { document.getElementById('game-over').style.display='none'; document.getElementById('lobby').classList.add('active'); gameState='lobby'; };
+
+document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-mode]').forEach(x=>x.style.background='');b.style.background='linear-gradient(135deg,#ffd700,#ff8c00)';selectedMode=b.dataset.mode;});
+document.querySelectorAll('[data-map]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-map]').forEach(x=>x.style.background='');b.style.background='linear-gradient(135deg,#ffd700,#ff8c00)';selectedMap=b.dataset.map;});
+
+updateCurrency(); updateCharSelect();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
