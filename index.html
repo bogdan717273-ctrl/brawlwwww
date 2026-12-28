@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
-<title>Brawl Stars 2D — P2P</title>
+<title>Brawl Stars 2D — Full</title>
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; }
   body {
@@ -27,32 +27,65 @@
     font-size: 16px; font-weight: bold; z-index: 5;
   }
   .coin { color: #ffd700; } .gem { color: #e94560; }
-  #lobby h1 { font-size: 48px; color: #ffd700; text-shadow: 3px 3px 0 #e94560; margin-bottom: 20px; }
-  .menu-buttons { display: flex; gap: 15px; margin: 15px 0; flex-wrap: wrap; justify-content: center; }
+  #lobby h1 { font-size: 42px; color: #ffd700; text-shadow: 3px 3px 0 #e94560; margin-bottom: 15px; }
+  .menu-buttons { display: flex; gap: 12px; margin: 12px 0; flex-wrap: wrap; justify-content: center; }
   .menu-btn {
-    padding: 15px 25px; font-size: 16px; font-weight: bold; border: 3px solid #4a90e2;
+    padding: 12px 22px; font-size: 15px; font-weight: bold; border: 3px solid #4a90e2;
     background: linear-gradient(135deg, #4a90e2, #357abd); color: white; border-radius: 10px;
-    cursor: pointer; transition: all 0.2s; min-width: 140px; box-shadow: 0 4px 0 #2c5f9e;
+    cursor: pointer; transition: all 0.2s; min-width: 130px; box-shadow: 0 4px 0 #2c5f9e;
   }
   .menu-btn:hover { transform: translateY(-3px); box-shadow: 0 7px 0 #2c5f9e; }
-  .menu-btn.play { border-color: #2ecc71; background: linear-gradient(135deg, #2ecc71, #27ae60); box-shadow: 0 4px 0 #1e8449; font-size: 20px; padding: 20px 40px; }
+  .menu-btn.play { border-color: #2ecc71; background: linear-gradient(135deg, #2ecc71, #27ae60); box-shadow: 0 4px 0 #1e8449; font-size: 18px; padding: 18px 35px; }
   .menu-btn.shop { border-color: #ffd700; background: linear-gradient(135deg, #ffd700, #ff8c00); box-shadow: 0 4px 0 #b8860b; }
   .menu-btn.online { border-color: #9b59b6; background: linear-gradient(135deg, #9b59b6, #8e44ad); box-shadow: 0 4px 0 #6c3483; }
+  .menu-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  
+  /* Превью персонажа */
+  .char-preview-box {
+    background: rgba(0,0,0,0.5); border: 3px solid #ffd700; border-radius: 15px;
+    padding: 15px; margin: 15px 0; display: flex; align-items: center; gap: 20px;
+    min-width: 600px; justify-content: center;
+  }
+  .char-preview-canvas {
+    width: 140px; height: 140px; border-radius: 50%;
+    background: radial-gradient(circle, rgba(255,255,255,0.1), transparent);
+    border: 3px solid rgba(255,255,255,0.3);
+  }
+  .char-info { text-align: left; }
+  .char-info h2 { font-size: 28px; color: #ffd700; margin-bottom: 5px; }
+  .char-info .role { color: #aaa; font-size: 14px; margin-bottom: 10px; }
+  .char-info .stats { font-size: 13px; color: #ddd; line-height: 1.6; }
+  
+  /* Скины */
+  .skins-row {
+    display: flex; gap: 10px; margin-top: 10px; flex-wrap: wrap; justify-content: center;
+  }
+  .skin-btn {
+    width: 70px; height: 70px; border-radius: 10px; border: 3px solid #555;
+    cursor: pointer; display: flex; flex-direction: column; align-items: center;
+    justify-content: center; background: rgba(0,0,0,0.5); transition: all 0.2s;
+    position: relative;
+  }
+  .skin-btn:hover { transform: scale(1.08); }
+  .skin-btn.active { border-color: #ffd700; box-shadow: 0 0 15px #ffd700; }
+  .skin-btn.locked { opacity: 0.5; }
+  .skin-color { width: 40px; height: 40px; border-radius: 50%; border: 2px solid white; }
+  .skin-name { font-size: 9px; color: white; margin-top: 3px; text-align: center; }
+  .skin-price { font-size: 9px; color: #ffd700; }
+  
   .network-panel {
     background: rgba(0,0,0,0.5); border: 2px solid #9b59b6; border-radius: 12px;
     padding: 20px; margin: 15px 0; text-align: center; max-width: 700px; width: 100%;
   }
   .network-panel h3 { color: #ffd700; margin-bottom: 10px; font-size: 18px; }
-  .network-panel p { color: #aaa; font-size: 13px; margin-bottom: 10px; }
   .sdp-text {
     width: 100%; min-height: 80px; padding: 10px; font-size: 11px; font-family: monospace;
     border: 2px solid #4a90e2; border-radius: 8px; background: rgba(0,0,0,0.7); color: #0f0;
     word-break: break-all; resize: vertical; margin: 10px 0;
   }
   .copy-btn { background: #2ecc71; color: white; border: none; padding: 8px 20px; border-radius: 6px; cursor: pointer; font-weight: bold; margin: 5px; }
-  .copy-btn:hover { background: #27ae60; }
   .status-text { color: #ffd700; font-size: 14px; margin-top: 10px; font-weight: bold; }
-  .close-btn { position: absolute; top: 10px; right: 10px; padding: 10px 20px; background: #e94560; color: white; border: none; border-radius: 6px; cursor: pointer; }
+  .close-btn { position: absolute; top: 10px; right: 10px; padding: 10px 20px; background: #e94560; color: white; border: none; border-radius: 6px; cursor: pointer; z-index: 20; }
   .shop-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px; max-width: 800px; margin: 20px 0; }
   .character-card { background: rgba(0,0,0,0.5); border: 3px solid #4a90e2; border-radius: 12px; padding: 15px; text-align: center; }
   .character-card.owned { border-color: #2ecc71; opacity: 0.8; }
@@ -83,24 +116,36 @@
       <button class="menu-btn online" id="online-btn">🌐 СЕТЕВАЯ ИГРА</button>
       <button class="menu-btn shop" id="shop-btn">🛒 МАГАЗИН</button>
     </div>
-    <div style="margin: 20px 0;">
-      <h2 style="color: #aaa; font-weight: normal; margin-bottom: 10px;">Режим:</h2>
+    
+    <!-- ПРЕВЬЮ ПЕРСОНАЖА -->
+    <div class="char-preview-box">
+      <canvas class="char-preview-canvas" id="preview-canvas" width="140" height="140"></canvas>
+      <div class="char-info">
+        <h2 id="preview-name">Шелли</h2>
+        <div class="role" id="preview-role">Стрелок</div>
+        <div class="stats" id="preview-stats">❤️ HP: 100 | ⚡ Скорость: 3.5 | 💥 Урон: 22</div>
+        <div class="skins-row" id="skins-row"></div>
+      </div>
+    </div>
+    
+    <div style="margin: 15px 0;">
+      <h2 style="color: #aaa; font-weight: normal; margin-bottom: 10px; font-size: 16px;">Режим:</h2>
       <div class="menu-buttons">
         <button class="menu-btn" data-mode="1v1">1 на 1</button>
         <button class="menu-btn" data-mode="2v2">2 на 2</button>
         <button class="menu-btn" data-mode="3v3">3 на 3</button>
       </div>
     </div>
-    <div style="margin: 20px 0;">
-      <h2 style="color: #aaa; font-weight: normal; margin-bottom: 10px;">Карта:</h2>
+    <div style="margin: 15px 0;">
+      <h2 style="color: #aaa; font-weight: normal; margin-bottom: 10px; font-size: 16px;">Карта:</h2>
       <div class="menu-buttons">
         <button class="menu-btn" data-map="arena">🏟️ Арена</button>
         <button class="menu-btn" data-map="forest">🌲 Лес</button>
         <button class="menu-btn" data-map="desert">🏜️ Пустыня</button>
       </div>
     </div>
-    <div style="margin: 20px 0;">
-      <h2 style="color: #aaa; font-weight: normal; margin-bottom: 10px;">Персонаж:</h2>
+    <div style="margin: 15px 0;">
+      <h2 style="color: #aaa; font-weight: normal; margin-bottom: 10px; font-size: 16px;">Выбрать бойца:</h2>
       <div class="menu-buttons" id="char-select" style="max-width: 600px;"></div>
     </div>
   </div>
@@ -108,8 +153,7 @@
   <div id="network-lobby" class="ui-overlay">
     <button class="close-btn" onclick="closeNetwork()">✕ Назад</button>
     <h1 style="font-size: 36px; color: #9b59b6; margin-bottom: 10px;">🌐 СЕТЕВАЯ ИГРА (P2P)</h1>
-    <p style="color: #aaa; margin-bottom: 15px;">Без серверов. Скопируйте текст другу через Discord/VK.</p>
-    
+    <p style="color: #aaa; margin-bottom: 15px;">Без серверов. Скопируйте код другу через Discord/VK.</p>
     <div class="network-panel">
       <h3>ШАГ 1: Выбери роль</h3>
       <div class="menu-buttons">
@@ -117,23 +161,19 @@
         <button class="menu-btn" onclick="showJoin()" style="background: linear-gradient(135deg, #e94560, #c0392b);">🔗 ПРИСОЕДИНИТЬСЯ</button>
       </div>
     </div>
-    
     <div class="network-panel" id="host-panel" style="display:none;">
       <h3>ШАГ 2 (Хост): Скопируй этот код и отправь другу</h3>
       <textarea class="sdp-text" id="host-offer" readonly></textarea>
       <button class="copy-btn" onclick="copyText('host-offer')">📋 Скопировать код</button>
-      
       <h3 style="margin-top: 20px;">ШАГ 4 (Хост): Вставь ответ от друга</h3>
       <textarea class="sdp-text" id="host-answer" placeholder="Сюда вставь код, который пришлёт друг..."></textarea>
       <button class="copy-btn" onclick="acceptAnswer()" style="background: #4a90e2;">✅ Принять и начать игру</button>
       <div class="status-text" id="host-status">Ожидание...</div>
     </div>
-    
     <div class="network-panel" id="join-panel" style="display:none;">
       <h3>ШАГ 2 (Друг): Вставь код от хоста</h3>
       <textarea class="sdp-text" id="join-offer" placeholder="Сюда вставь код, который прислал хост..."></textarea>
       <button class="copy-btn" onclick="acceptOffer()" style="background: #4a90e2;">📥 Принять код хоста</button>
-      
       <h3 style="margin-top: 20px;">ШАГ 3 (Друг): Скопируй свой ответ и отправь хосту</h3>
       <textarea class="sdp-text" id="join-answer" readonly></textarea>
       <button class="copy-btn" onclick="copyText('join-answer')">📋 Скопировать ответ</button>
@@ -168,16 +208,66 @@ const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');
 const W = canvas.width, H = canvas.height;
 
-let progress = JSON.parse(localStorage.getItem('brawl_progress') || '{"coins": 500, "gems": 10, "owned": ["shelly"], "selected": "shelly"}');
+let progress = JSON.parse(localStorage.getItem('brawl_progress') || '{"coins": 500, "gems": 10, "owned": ["shelly"], "selected": "shelly", "ownedSkins": {"shelly": ["default"]}, "selectedSkin": {"shelly": "default"}}');
 function saveProgress() { localStorage.setItem('brawl_progress', JSON.stringify(progress)); }
 
+// === ПЕРСОНАЖИ СО СКИНАМИ ===
 const CHARACTERS = {
-  shelly: { name: 'Шелли', icon: '🔫', color: '#e94560', hp: 100, speed: 3.5, damage: 22, reloadTime: 18, bulletSpeed: 8, price: 0 },
-  colt:   { name: 'Кольт', icon: '🤠', color: '#4a90e2', hp: 80,  speed: 3.2, damage: 18, reloadTime: 15, bulletSpeed: 12, price: 300 },
-  bull:   { name: 'Булл',  icon: '🐂', color: '#8b4513', hp: 150, speed: 2.8, damage: 30, reloadTime: 25, bulletSpeed: 6,  price: 500 },
-  brock:  { name: 'Брок',  icon: '🚀', color: '#9b59b6', hp: 70,  speed: 3.0, damage: 35, reloadTime: 30, bulletSpeed: 7,  price: 800 },
-  spike:  { name: 'Спайк', icon: '🌵', color: '#2ecc71', hp: 90,  speed: 3.3, damage: 20, reloadTime: 20, bulletSpeed: 9,  price: 1200 },
-  crow:   { name: 'Ворон', icon: '🐦', color: '#2c3e50', hp: 60,  speed: 4.0, damage: 15, reloadTime: 12, bulletSpeed: 10, price: 2000 },
+  shelly: {
+    name: 'Шелли', icon: '🔫', role: 'Стрелок',
+    hp: 100, speed: 3.5, damage: 22, reloadTime: 18, bulletSpeed: 8, price: 0,
+    skins: {
+      default: { name: 'Базовый', color: '#e94560', price: 0 },
+      gold:    { name: 'Золотая', color: '#ffd700', price: 500 },
+      neon:    { name: 'Неон', color: '#00ffff', price: 800 },
+      shadow:  { name: 'Тень', color: '#2c3e50', price: 1200 },
+    }
+  },
+  colt: {
+    name: 'Кольт', icon: '🤠', role: 'Снайпер',
+    hp: 80, speed: 3.2, damage: 18, reloadTime: 15, bulletSpeed: 12, price: 300,
+    skins: {
+      default: { name: 'Базовый', color: '#4a90e2', price: 0 },
+      silver:  { name: 'Серебро', color: '#c0c0c0', price: 600 },
+      royal:   { name: 'Королевский', color: '#9b59b6', price: 1000 },
+    }
+  },
+  bull: {
+    name: 'Булл', icon: '🐂', role: 'Танк',
+    hp: 150, speed: 2.8, damage: 30, reloadTime: 25, bulletSpeed: 6, price: 500,
+    skins: {
+      default: { name: 'Базовый', color: '#8b4513', price: 0 },
+      gold:    { name: 'Золотой', color: '#ffd700', price: 700 },
+      mecha:   { name: 'Меха', color: '#34495e', price: 1500 },
+    }
+  },
+  brock: {
+    name: 'Брок', icon: '🚀', role: 'Подрывник',
+    hp: 70, speed: 3.0, damage: 35, reloadTime: 30, bulletSpeed: 7, price: 800,
+    skins: {
+      default: { name: 'Базовый', color: '#9b59b6', price: 0 },
+      neon:    { name: 'Неон', color: '#e91e63', price: 900 },
+      retro:   { name: 'Ретро', color: '#ff9800', price: 1100 },
+    }
+  },
+  spike: {
+    name: 'Спайк', icon: '🌵', role: 'Поддержка',
+    hp: 90, speed: 3.3, damage: 20, reloadTime: 20, bulletSpeed: 9, price: 1200,
+    skins: {
+      default: { name: 'Базовый', color: '#2ecc71', price: 0 },
+      rainbow: { name: 'Радуга', color: '#ff6ec7', price: 1400 },
+      dark:    { name: 'Тёмный', color: '#1a1a2e', price: 1800 },
+    }
+  },
+  crow: {
+    name: 'Ворон', icon: '🐦', role: 'Ассасин',
+    hp: 60, speed: 4.0, damage: 15, reloadTime: 12, bulletSpeed: 10, price: 2000,
+    skins: {
+      default: { name: 'Базовый', color: '#2c3e50', price: 0 },
+      shadow:  { name: 'Тень', color: '#000000', price: 2200 },
+      phoenix: { name: 'Феникс', color: '#ff4500', price: 2500 },
+    }
+  },
 };
 
 const MAPS = {
@@ -198,10 +288,10 @@ let teamRed = [];
 let bullets = [];
 let particles = [];
 let isOnline = false;
-let pc = null; // RTCPeerConnection
+let pc = null;
 let dataChannel = null;
 let remotePlayerData = null;
-let myRole = null; // 'host' или 'join'
+let myRole = null;
 
 const keys = {};
 const mouse = { x: W/2, y: H/2, down: false };
@@ -212,9 +302,105 @@ canvas.addEventListener('mousemove', e => { const r = canvas.getBoundingClientRe
 canvas.addEventListener('mousedown', () => mouse.down = true);
 canvas.addEventListener('mouseup', () => mouse.down = false);
 
+// ВАЖНО: сброс при переключении вкладки
+window.addEventListener('blur', () => { mouse.down = false; for (const k in keys) keys[k] = false; });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { mouse.down = false; for (const k in keys) keys[k] = false; } });
+
 function updateCurrency() {
   document.getElementById('coins').textContent = progress.coins;
   document.getElementById('gems').textContent = progress.gems;
+}
+
+// === ОТРИСОВКА ПЕРСОНАЖА В МЕНЮ ===
+function drawPreviewCharacter(charId, skinId) {
+  const ch = CHARACTERS[charId];
+  const skin = ch.skins[skinId] || ch.skins.default;
+  const pc = document.getElementById('preview-canvas');
+  const pctx = pc.getContext('2d');
+  const cx = 70, cy = 70, r = 45;
+  
+  pctx.clearRect(0, 0, 140, 140);
+  
+  // Тень
+  pctx.fillStyle = 'rgba(0,0,0,0.3)';
+  pctx.beginPath();
+  pctx.ellipse(cx, cy + r - 5, r * 0.9, r * 0.4, 0, 0, Math.PI * 2);
+  pctx.fill();
+  
+  // Тело
+  pctx.fillStyle = skin.color;
+  pctx.beginPath();
+  pctx.arc(cx, cy, r, 0, Math.PI * 2);
+  pctx.fill();
+  pctx.strokeStyle = '#fff';
+  pctx.lineWidth = 4;
+  pctx.stroke();
+  
+  // Глаза
+  pctx.fillStyle = '#fff';
+  pctx.beginPath();
+  pctx.arc(cx - 12, cy - 5, 10, 0, Math.PI * 2);
+  pctx.arc(cx + 12, cy - 5, 10, 0, Math.PI * 2);
+  pctx.fill();
+  pctx.fillStyle = '#000';
+  pctx.beginPath();
+  pctx.arc(cx - 10, cy - 5, 5, 0, Math.PI * 2);
+  pctx.arc(cx + 14, cy - 5, 5, 0, Math.PI * 2);
+  pctx.fill();
+  
+  // Улыбка
+  pctx.strokeStyle = '#000';
+  pctx.lineWidth = 2;
+  pctx.beginPath();
+  pctx.arc(cx, cy + 8, 10, 0.1 * Math.PI, 0.9 * Math.PI);
+  pctx.stroke();
+}
+
+function updatePreview() {
+  const ch = CHARACTERS[progress.selected];
+  const skinId = (progress.selectedSkin && progress.selectedSkin[progress.selected]) || 'default';
+  document.getElementById('preview-name').textContent = ch.name;
+  document.getElementById('preview-role').textContent = ch.role;
+  document.getElementById('preview-stats').textContent = `❤️ HP: ${ch.hp} | ⚡ Скорость: ${ch.speed} | 💥 Урон: ${ch.damage}`;
+  drawPreviewCharacter(progress.selected, skinId);
+  
+  // Кнопки скинов
+  const row = document.getElementById('skins-row');
+  row.innerHTML = '';
+  for (const [sid, skin] of Object.entries(ch.skins)) {
+    const owned = progress.ownedSkins[progress.selected] && progress.ownedSkins[progress.selected].includes(sid);
+    const selected = skinId === sid;
+    const btn = document.createElement('div');
+    btn.className = 'skin-btn' + (selected ? ' active' : '') + (!owned ? ' locked' : '');
+    btn.innerHTML = `
+      <div class="skin-color" style="background:${skin.color}"></div>
+      <div class="skin-name">${skin.name}</div>
+      ${!owned ? `<div class="skin-price">🪙 ${skin.price}</div>` : ''}
+    `;
+    btn.onclick = () => selectSkin(sid);
+    row.appendChild(btn);
+  }
+}
+
+function selectSkin(skinId) {
+  const ch = CHARACTERS[progress.selected];
+  const skin = ch.skins[skinId];
+  const owned = progress.ownedSkins[progress.selected] && progress.ownedSkins[progress.selected].includes(skinId);
+  
+  if (!owned) {
+    if (progress.coins < skin.price) { alert('Не хватает монет!'); return; }
+    if (!confirm(`Купить скин "${skin.name}" за ${skin.price} 🪙?`)) return;
+    progress.coins -= skin.price;
+    if (!progress.ownedSkins[progress.selected]) progress.ownedSkins[progress.selected] = [];
+    progress.ownedSkins[progress.selected].push(skinId);
+  }
+  
+  if (!progress.selectedSkin) progress.selectedSkin = {};
+  progress.selectedSkin[progress.selected] = skinId;
+  saveProgress();
+  updateCurrency();
+  updatePreview();
+  updateCharSelect();
 }
 
 function updateCharSelect() {
@@ -227,7 +413,16 @@ function updateCharSelect() {
     btn.textContent = `${ch.icon} ${ch.name}`;
     if (!progress.owned.includes(id)) { btn.disabled = true; btn.style.opacity = '0.4'; }
     if (progress.selected === id) { btn.style.background = 'linear-gradient(135deg, #ffd700, #ff8c00)'; }
-    btn.onclick = () => { if (progress.owned.includes(id)) { progress.selected = id; saveProgress(); updateCharSelect(); } };
+    btn.onclick = () => { 
+      if (progress.owned.includes(id)) { 
+        progress.selected = id; 
+        if (!progress.selectedSkin) progress.selectedSkin = {};
+        if (!progress.selectedSkin[id]) progress.selectedSkin[id] = 'default';
+        saveProgress(); 
+        updateCharSelect(); 
+        updatePreview();
+      } 
+    };
     c.appendChild(btn);
   }
 }
@@ -240,8 +435,9 @@ function renderShop() {
     const card = document.createElement('div');
     card.className = 'character-card' + (owned ? ' owned' : '');
     card.innerHTML = `
-      <div class="char-icon" style="background:${ch.color}">${ch.icon}</div>
+      <div class="char-icon" style="background:${ch.skins.default.color}">${ch.icon}</div>
       <div style="font-size:18px;font-weight:bold;margin-bottom:5px">${ch.name}</div>
+      <div style="font-size:12px;color:#ffd700;margin-bottom:5px">${ch.role}</div>
       <div style="font-size:11px;color:#ddd;margin-bottom:10px">❤️${ch.hp} ⚡${ch.speed} 💥${ch.damage}</div>
       ${owned 
         ? `<button class="buy-btn select-btn" ${progress.selected===id?'disabled':''}>${progress.selected===id?'✓ Выбран':'Выбрать'}</button>`
@@ -249,7 +445,7 @@ function renderShop() {
       }`;
     const btn = card.querySelector('.buy-btn');
     if (!owned) btn.onclick = () => buyCharacter(id);
-    else if (progress.selected !== id) btn.onclick = () => { progress.selected = id; saveProgress(); renderShop(); updateCharSelect(); };
+    else if (progress.selected !== id) btn.onclick = () => { progress.selected = id; if (!progress.selectedSkin) progress.selectedSkin = {}; if (!progress.selectedSkin[id]) progress.selectedSkin[id] = 'default'; saveProgress(); renderShop(); updateCharSelect(); updatePreview(); };
     g.appendChild(card);
   }
 }
@@ -258,23 +454,18 @@ function buyCharacter(id) {
   const ch = CHARACTERS[id];
   if (progress.coins >= ch.price && !progress.owned.includes(id)) {
     progress.coins -= ch.price; progress.owned.push(id); progress.selected = id;
-    saveProgress(); updateCurrency(); renderShop(); updateCharSelect();
+    if (!progress.selectedSkin) progress.selectedSkin = {};
+    progress.selectedSkin[id] = 'default';
+    saveProgress(); updateCurrency(); renderShop(); updateCharSelect(); updatePreview();
   }
 }
 
 function closeShop() { document.getElementById('shop').classList.remove('active'); }
 
-// === СЕТЬ БЕЗ СЕРВЕРОВ ===
+// === СЕТЬ ===
 function createPeerConnection() {
-  pc = new RTCPeerConnection({
-    iceServers: [
-      { urls: 'stun:stun.l.google.com:19302' },
-      { urls: 'stun:stun1.l.google.com:19302' }
-    ]
-  });
-  
+  pc = new RTCPeerConnection({ iceServers: [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun1.l.google.com:19302' }] });
   pc.onicecandidate = (e) => {
-    // Когда ICE-кандидаты собраны — обновляем текст
     if (e.candidate === null) {
       const sdp = JSON.stringify(pc.localDescription);
       if (myRole === 'host') {
@@ -286,11 +477,7 @@ function createPeerConnection() {
       }
     }
   };
-  
-  pc.ondatachannel = (e) => {
-    dataChannel = e.channel;
-    setupDataChannel();
-  };
+  pc.ondatachannel = (e) => { dataChannel = e.channel; setupDataChannel(); };
 }
 
 function setupDataChannel() {
@@ -301,11 +488,8 @@ function setupDataChannel() {
   };
   dataChannel.onmessage = (e) => {
     const data = JSON.parse(e.data);
-    if (data.type === 'playerState') {
-      remotePlayerData = data.state;
-    } else if (data.type === 'bullet') {
-      bullets.push({ ...data.bullet, owner: 'remote' });
-    }
+    if (data.type === 'playerState') remotePlayerData = data.state;
+    else if (data.type === 'bullet') bullets.push({ ...data.bullet, owner: 'remote' });
   };
 }
 
@@ -314,11 +498,9 @@ function createGame() {
   document.getElementById('host-panel').style.display = 'block';
   document.getElementById('join-panel').style.display = 'none';
   document.getElementById('host-status').textContent = '⏳ Генерация кода...';
-  
   createPeerConnection();
   dataChannel = pc.createDataChannel('game');
   setupDataChannel();
-  
   pc.createOffer().then(offer => pc.setLocalDescription(offer));
 }
 
@@ -331,28 +513,21 @@ function showJoin() {
 function acceptOffer() {
   const offerText = document.getElementById('join-offer').value.trim();
   if (!offerText) return alert('Вставь код от хоста!');
-  
   try {
     const offer = JSON.parse(offerText);
     createPeerConnection();
     pc.setRemoteDescription(offer).then(() => pc.createAnswer()).then(answer => pc.setLocalDescription(answer));
     document.getElementById('join-status').textContent = '⏳ Генерация ответа...';
-  } catch (e) {
-    alert('Неверный код! Скопируй полностью.');
-  }
+  } catch (e) { alert('Неверный код! Скопируй полностью.'); }
 }
 
 function acceptAnswer() {
   const answerText = document.getElementById('host-answer').value.trim();
   if (!answerText) return alert('Вставь ответ от друга!');
-  
   try {
-    const answer = JSON.parse(answerText);
-    pc.setRemoteDescription(answer);
+    pc.setRemoteDescription(JSON.parse(answerText));
     document.getElementById('host-status').textContent = '⏳ Подключение...';
-  } catch (e) {
-    alert('Неверный код!');
-  }
+  } catch (e) { alert('Неверный код!'); }
 }
 
 function copyText(id) {
@@ -374,12 +549,13 @@ function closeNetwork() {
 }
 
 // === ИГРА ===
-function createFighter(x, y, team, isPlayer, isEnemy, charId) {
+function createFighter(x, y, team, isPlayer, isEnemy, charId, skinId) {
   const ch = CHARACTERS[charId] || CHARACTERS.shelly;
+  const skin = (ch.skins && ch.skins[skinId]) || ch.skins.default;
   const em = isEnemy ? 0.7 : 1.0;
   return {
-    x, y, r: 18, team, isPlayer, charId,
-    color: team === 'blue' ? ch.color : '#e94560', outline: '#fff',
+    x, y, r: 18, team, isPlayer, charId, skinId,
+    color: skin.color, outline: '#fff',
     hp: ch.hp * em, maxHp: ch.hp * em,
     speed: ch.speed * (isPlayer ? 1 : 0.9),
     reload: 0, reloadTime: ch.reloadTime / (isEnemy ? 0.8 : 1),
@@ -393,24 +569,22 @@ function startGame() {
   document.querySelectorAll('.ui-overlay').forEach(el => el.classList.remove('active'));
   document.getElementById('hud').style.display = 'flex';
   document.getElementById('game-over').style.display = 'none';
-  
   map = MAPS[selectedMap];
   teamBlue = []; teamRed = []; bullets = []; particles = [];
   gameTime = 90; isOnline = false;
-  
   let size = selectedMode === '1v1' ? 1 : selectedMode === '2v2' ? 2 : 3;
   const bs = map.spawns.blue.slice(0, size);
   const rs = map.spawns.red.slice(0, size);
-  
-  player = createFighter(bs[0].x, bs[0].y, 'blue', true, false, progress.selected);
+  const mySkin = (progress.selectedSkin && progress.selectedSkin[progress.selected]) || 'default';
+  player = createFighter(bs[0].x, bs[0].y, 'blue', true, false, progress.selected, mySkin);
   teamBlue.push(player);
   for (let i = 1; i < size; i++) {
     const rc = Object.keys(CHARACTERS)[Math.floor(Math.random() * 6)];
-    teamBlue.push(createFighter(bs[i].x, bs[i].y, 'blue', false, false, rc));
+    teamBlue.push(createFighter(bs[i].x, bs[i].y, 'blue', false, false, rc, 'default'));
   }
   for (let i = 0; i < size; i++) {
     const rc = Object.keys(CHARACTERS)[Math.floor(Math.random() * 6)];
-    teamRed.push(createFighter(rs[i].x, rs[i].y, 'red', false, true, rc));
+    teamRed.push(createFighter(rs[i].x, rs[i].y, 'red', false, true, rc, 'default'));
   }
   gameState = 'playing';
 }
@@ -419,27 +593,34 @@ function startOnlineGame() {
   document.querySelectorAll('.ui-overlay').forEach(el => el.classList.remove('active'));
   document.getElementById('hud').style.display = 'flex';
   document.getElementById('game-over').style.display = 'none';
-  
   map = MAPS[selectedMap];
   teamBlue = []; teamRed = []; bullets = []; particles = [];
   gameTime = 90; isOnline = true;
   
-  const mySpawn = myRole === 'host' ? map.spawns.blue[0] : map.spawns.red[0];
-  const enemySpawn = myRole === 'host' ? map.spawns.red[0] : map.spawns.blue[0];
   const myTeam = myRole === 'host' ? 'blue' : 'red';
   const enemyTeam = myRole === 'host' ? 'red' : 'blue';
+  const mySkin = (progress.selectedSkin && progress.selectedSkin[progress.selected]) || 'default';
   
-  player = createFighter(mySpawn.x, mySpawn.y, myTeam, true, false, progress.selected);
-  teamBlue.push(myRole === 'host' ? player : createFighter(map.spawns.blue[0].x, map.spawns.blue[0].y, 'blue', false, false, 'shelly'));
-  teamRed.push(myRole === 'host' ? createFighter(map.spawns.red[0].x, map.spawns.red[0].y, 'red', false, false, 'shelly') : player);
+  // Мой игрок — ВСЕГДА isPlayer = true
+  const mySpawn = myTeam === 'blue' ? map.spawns.blue[0] : map.spawns.red[0];
+  player = createFighter(mySpawn.x, mySpawn.y, myTeam, true, false, progress.selected, mySkin);
+  if (myTeam === 'blue') teamBlue.push(player);
+  else teamRed.push(player);
   
+  // Заглушка для удалённого игрока
+  const remoteSpawn = enemyTeam === 'blue' ? map.spawns.blue[0] : map.spawns.red[0];
+  const remoteFighter = createFighter(remoteSpawn.x, remoteSpawn.y, enemyTeam, false, false, 'shelly', 'default');
+  remoteFighter.isRemote = true;
+  if (enemyTeam === 'blue') teamBlue.push(remoteFighter);
+  else teamRed.push(remoteFighter);
+  
+  // Боты
   let size = selectedMode === '1v1' ? 1 : selectedMode === '2v2' ? 2 : 3;
   for (let i = 1; i < size; i++) {
     const rc = Object.keys(CHARACTERS)[Math.floor(Math.random() * 6)];
-    teamBlue.push(createFighter(map.spawns.blue[i].x, map.spawns.blue[i].y, 'blue', false, false, rc));
-    teamRed.push(createFighter(map.spawns.red[i].x, map.spawns.red[i].y, 'red', false, true, rc));
+    teamBlue.push(createFighter(map.spawns.blue[i].x, map.spawns.blue[i].y, 'blue', false, false, rc, 'default'));
+    teamRed.push(createFighter(map.spawns.red[i].x, map.spawns.red[i].y, 'red', false, true, rc, 'default'));
   }
-  
   gameState = 'playing';
 }
 
@@ -521,9 +702,7 @@ function updateBot(bot) {
 
 function sendNetworkData() {
   if (!isOnline || !dataChannel || dataChannel.readyState !== 'open') return;
-  try {
-    dataChannel.send(JSON.stringify({ type: 'playerState', state: { x: player.x, y: player.y, hp: player.hp, alive: player.alive, reload: player.reload } }));
-  } catch(e) {}
+  try { dataChannel.send(JSON.stringify({ type: 'playerState', state: { x: player.x, y: player.y, hp: player.hp, alive: player.alive, reload: player.reload } })); } catch(e) {}
 }
 
 function updatePlayer() {
@@ -656,7 +835,7 @@ document.getElementById('back-btn').onclick = () => { document.getElementById('g
 document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-mode]').forEach(x=>x.style.background='');b.style.background='linear-gradient(135deg,#ffd700,#ff8c00)';selectedMode=b.dataset.mode;});
 document.querySelectorAll('[data-map]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-map]').forEach(x=>x.style.background='');b.style.background='linear-gradient(135deg,#ffd700,#ff8c00)';selectedMap=b.dataset.map;});
 
-updateCurrency(); updateCharSelect();
+updateCurrency(); updateCharSelect(); updatePreview();
 requestAnimationFrame(loop);
 </script>
 </body>
